@@ -3,6 +3,7 @@ import type { Env } from "./types.ts";
 import { AlertmanagerPayloadSchema } from "./types.ts";
 import { verifyAuth } from "./auth.ts";
 import { assertRuntimeConfig } from "./config.ts";
+import { sendAliveLine } from "./alive.ts";
 
 export { HeartbeatMonitor } from "./heartbeat-monitor.ts";
 
@@ -180,5 +181,16 @@ export default {
 		}
 
 		return json({ error: "Not Found" }, 404);
+	},
+
+	// Daily cron: post the "alive" line (only if TEAMS_ALIVE_WEBHOOK_URL is set).
+	async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+		const response = await getMonitor(env).getStatus();
+		const status = (await response.json()) as {
+			status: string;
+			lastHeartbeat: string | null;
+			isAlerting: boolean;
+		};
+		await sendAliveLine(env, status);
 	},
 } satisfies ExportedHandler<Env>;

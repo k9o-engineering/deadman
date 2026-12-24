@@ -106,9 +106,17 @@ async function sendDiscord({ title, message, env, isRecovery }: NotifyParams): P
 async function sendTeams({ title, message, env, isRecovery }: NotifyParams): Promise<boolean> {
   const webhookUrl = getOptionalEnvValue(env.TEAMS_WEBHOOK_URL);
   if (!webhookUrl) return false;
+  await postTeamsCard(webhookUrl, title, message, isRecovery ? "Good" : "Attention");
+  return true;
+}
 
-  // Teams Workflows ("When a Teams webhook request is received") accepts an
-  // Adaptive Card wrapped in a message with one attachment.
+/** Posts an Adaptive Card to a Teams Workflows ("When a Teams webhook request is received") URL. Throws on failure. */
+export async function postTeamsCard(
+  webhookUrl: string,
+  title: string,
+  message: string,
+  color: "Good" | "Attention" | "Accent",
+): Promise<void> {
   const res = await fetch(webhookUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -123,14 +131,7 @@ async function sendTeams({ title, message, env, isRecovery }: NotifyParams): Pro
             type: "AdaptiveCard",
             version: "1.4",
             body: [
-              {
-                type: "TextBlock",
-                text: title,
-                weight: "Bolder",
-                size: "Medium",
-                wrap: true,
-                color: isRecovery ? "Good" : "Attention",
-              },
+              { type: "TextBlock", text: title, weight: "Bolder", size: "Medium", wrap: true, color },
               { type: "TextBlock", text: message, wrap: true },
             ],
           },
@@ -143,7 +144,6 @@ async function sendTeams({ title, message, env, isRecovery }: NotifyParams): Pro
   if (!res.ok) {
     throw new Error(`Teams webhook failed: ${res.status}`);
   }
-  return true;
 }
 
 /** Returns true if the channel was configured and sent, false if skipped. Throws on failure. */

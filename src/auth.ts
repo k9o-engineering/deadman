@@ -32,7 +32,8 @@ async function timingSafeEqual(a: string, b: string): Promise<boolean> {
 
 /**
  * Verify request authentication.
- * AUTH_TOKEN is required. Requests must present it via
+ * AUTH_TOKEN is required; AUTH_TOKEN_NEXT is optional and also accepted
+ * (used only while rotating). Requests must present one via
  * Authorization: Bearer <token>.
  */
 export async function verifyAuth(request: Request, env: Env): Promise<boolean> {
@@ -48,7 +49,13 @@ export async function verifyAuth(request: Request, env: Env): Promise<boolean> {
     const match = authHeader.match(/^Bearer\s+(.+)$/i);
     const presentedToken = match?.[1]?.trim();
     if (presentedToken) {
-      return timingSafeEqual(presentedToken, authToken);
+      // Compare against both tokens every time, so the time taken doesn't reveal which one matched.
+      const nextToken = getOptionalEnvValue(env.AUTH_TOKEN_NEXT);
+      const [matchesCurrent, matchesNext] = await Promise.all([
+        timingSafeEqual(presentedToken, authToken),
+        nextToken ? timingSafeEqual(presentedToken, nextToken) : Promise.resolve(false),
+      ]);
+      return matchesCurrent || matchesNext;
     }
   }
 

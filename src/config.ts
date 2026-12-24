@@ -172,6 +172,11 @@ function getNotificationConfigState(env: Partial<Env>): {
     : [];
   issues.push(...teamsUrlIssues);
 
+  const aliveWebhookUrl = getOptionalEnvValue(env.TEAMS_ALIVE_WEBHOOK_URL);
+  if (aliveWebhookUrl) {
+    issues.push(...getHttpsUrlIssues("TEAMS_ALIVE_WEBHOOK_URL", aliveWebhookUrl));
+  }
+
   if (Boolean(telegramBotToken) !== Boolean(telegramChatId)) {
     issues.push("Telegram notifications require both TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID");
   }

@@ -402,3 +402,14 @@ describe("renderRecoveryMessage", () => {
     ).toBe("Back at 2026-03-12T00:10:00.000Z");
   });
 });
+
+describe("TEAMS_ALIVE_WEBHOOK_URL validation", () => {
+  test("rejects a non-https alive webhook", () => {
+    const issues = getNotificationConfigIssues({ TEAMS_WEBHOOK_URL: "https://a.test/x", TEAMS_ALIVE_WEBHOOK_URL: "http://a.test/x" } as never);
+    expect(issues.some((i) => i.includes("TEAMS_ALIVE_WEBHOOK_URL"))).toBe(true);
+  });
+  test("accepts an https alive webhook", () => {
+    const issues = getNotificationConfigIssues({ TEAMS_WEBHOOK_URL: "https://a.test/x", TEAMS_ALIVE_WEBHOOK_URL: "https://a.test/y" } as never);
+    expect(issues.some((i) => i.includes("TEAMS_ALIVE_WEBHOOK_URL"))).toBe(false);
+  });
+});

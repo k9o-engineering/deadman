@@ -13,6 +13,10 @@ class_name = "HeartbeatMonitor"
 tag = "v1"
 new_sqlite_classes = ["HeartbeatMonitor"]
 
+# Once a day: post the "alive" line (needs TEAMS_ALIVE_WEBHOOK_URL; without it the run does nothing)
+[triggers]
+crons = ["0 8 * * *"]
+
 # Cloudflare Email Routing - send email binding
 # Requires Email Routing enabled on your domain
 [[send_email]]
@@ -24,6 +28,8 @@ name = "EMAIL"
 #   wrangler secret put SLACK_WEBHOOK_URL      # Optional - Slack incoming webhook
 #   wrangler secret put DISCORD_WEBHOOK_URL   # Optional - Discord channel webhook
 #   wrangler secret put TEAMS_WEBHOOK_URL    # Optional - Microsoft Teams Workflows webhook
+#   wrangler secret put TEAMS_ALIVE_WEBHOOK_URL # Optional - Teams webhook for the daily "alive" line
+#   wrangler secret put AUTH_TOKEN_NEXT      # Optional - second accepted token, only while rotating
 #   wrangler secret put TELEGRAM_BOT_TOKEN    # Optional - Telegram bot token
 #   wrangler secret put TELEGRAM_CHAT_ID      # Optional - Telegram chat/group ID
 

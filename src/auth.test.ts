@@ -118,3 +118,26 @@ describe("verifyAuth", () => {
     ).toBe(false);
   });
 });
+
+describe("verifyAuth with AUTH_TOKEN_NEXT", () => {
+  const both = { AUTH_TOKEN: "current-token", AUTH_TOKEN_NEXT: "next-token" } as never;
+  const bearer = (t: string) => req("https://x/status", { Authorization: `Bearer ${t}` });
+
+  test("accepts the current token", async () => {
+    expect(await verifyAuth(bearer("current-token"), both)).toBe(true);
+  });
+  test("accepts the next token", async () => {
+    expect(await verifyAuth(bearer("next-token"), both)).toBe(true);
+  });
+  test("rejects a token that is neither", async () => {
+    expect(await verifyAuth(bearer("other"), both)).toBe(false);
+  });
+  test("ignores a blank AUTH_TOKEN_NEXT", async () => {
+    const blank = { AUTH_TOKEN: "current-token", AUTH_TOKEN_NEXT: "  " } as never;
+    expect(await verifyAuth(bearer(""), blank)).toBe(false);
+    expect(await verifyAuth(bearer("current-token"), blank)).toBe(true);
+  });
+  test("without AUTH_TOKEN_NEXT, behaves as before", async () => {
+    expect(await verifyAuth(bearer("next-token"), { AUTH_TOKEN: "current-token" } as never)).toBe(false);
+  });
+});
