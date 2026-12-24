@@ -494,6 +494,20 @@ describe("HeartbeatMonitor", () => {
 			expect(body.source).toBe("alertmanager:Watchdog");
 		});
 
+		test("reports the armed alarm as an ISO time, or null", async () => {
+			const { monitor, storage } = createMonitor({
+				lastHeartbeat: Date.now() - 30_000,
+				lastAlertSent: 0,
+				isAlerting: false,
+				source: "alertmanager:Watchdog",
+			});
+			let body = (await (await monitor.getStatus()).json()) as Record<string, unknown>;
+			expect(body.alarmAt).toBeNull();
+			await storage.setAlarm(Date.parse("2026-12-24T12:03:00Z"));
+			body = (await (await monitor.getStatus()).json()) as Record<string, unknown>;
+			expect(body.alarmAt).toBe("2026-12-24T12:03:00.000Z");
+		});
+
 		test("returns 'alerting' when timeout exceeded", async () => {
 			const { monitor } = createMonitor({
 				lastHeartbeat: Date.now() - 600_000,

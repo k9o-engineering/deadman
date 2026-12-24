@@ -189,6 +189,7 @@ export default {
 		const status = (await response.json()) as {
 			status: string;
 			lastHeartbeat: string | null;
+			alarmAt?: string | null;
 			isAlerting: boolean;
 		};
 		await sendAliveLine(env, status);

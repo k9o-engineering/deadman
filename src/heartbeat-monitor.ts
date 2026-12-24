@@ -198,8 +198,12 @@ export class HeartbeatMonitor extends DurableObject<Env> {
 			status = elapsed >= timeout ? "alerting" : "healthy";
 		}
 
+		// The armed alarm: if heartbeats keep arriving but this is null or in the past, the timer that would raise the alert is broken.
+		const alarmAt = await this.ctx.storage.getAlarm();
+
 		return json({
 			status,
+			alarmAt: alarmAt ? new Date(alarmAt).toISOString() : null,
 			lastHeartbeat: state.lastHeartbeat
 				? new Date(state.lastHeartbeat).toISOString()
 				: null,
