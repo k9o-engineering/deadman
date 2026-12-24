@@ -31,7 +31,7 @@ git clone https://github.com/briansunter/deadman.git && cd deadman
 bun install && bun run deploy
 
 wrangler secret put AUTH_TOKEN           # generate: openssl rand -hex 32
-wrangler secret put DISCORD_WEBHOOK_URL  # or another channel
+wrangler secret put DISCORD_WEBHOOK_URL  # or TEAMS_WEBHOOK_URL / another channel
 ```
 
 Or click **Deploy to Cloudflare** above, then add secrets in the dashboard.
@@ -85,6 +85,7 @@ See [alertmanager-config.example.yaml](./alertmanager-config.example.yaml) for a
 |---|---|---|
 | `AUTH_TOKEN` | **Yes** | Bearer token for all endpoints except `/health` |
 | `DISCORD_WEBHOOK_URL` | No | Discord channel webhook. Must be an HTTPS URL |
+| `TEAMS_WEBHOOK_URL` | No | Microsoft Teams Workflows webhook ("When a Teams webhook request is received"). Must be an HTTPS URL |
 | `SLACK_WEBHOOK_URL` | No | Slack incoming webhook. Must be an HTTPS URL |
 | `TELEGRAM_BOT_TOKEN` | No | Requires `TELEGRAM_CHAT_ID` |
 | `TELEGRAM_CHAT_ID` | No | Requires `TELEGRAM_BOT_TOKEN` |

@@ -21,6 +21,7 @@ export async function sendNotifications(params: NotifyParams): Promise<void> {
   const channels: Array<{ name: string; fn: () => Promise<boolean> }> = [
     { name: "slack", fn: () => sendSlack(params) },
     { name: "discord", fn: () => sendDiscord(params) },
+    { name: "teams", fn: () => sendTeams(params) },
     { name: "telegram", fn: () => sendTelegram(params) },
     { name: "email", fn: () => sendCloudflareEmail(params) },
   ];
@@ -97,6 +98,50 @@ async function sendDiscord({ title, message, env, isRecovery }: NotifyParams): P
 
   if (!res.ok) {
     throw new Error(`Discord webhook failed: ${res.status}`);
+  }
+  return true;
+}
+
+/** Returns true if the channel was configured and sent, false if skipped. Throws on failure. */
+async function sendTeams({ title, message, env, isRecovery }: NotifyParams): Promise<boolean> {
+  const webhookUrl = getOptionalEnvValue(env.TEAMS_WEBHOOK_URL);
+  if (!webhookUrl) return false;
+
+  // Teams Workflows ("When a Teams webhook request is received") accepts an
+  // Adaptive Card wrapped in a message with one attachment.
+  const res = await fetch(webhookUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      type: "message",
+      attachments: [
+        {
+          contentType: "application/vnd.microsoft.card.adaptive",
+          contentUrl: null,
+          content: {
+            $schema: "http://adaptivecards.io/schemas/adaptive-card.json",
+            type: "AdaptiveCard",
+            version: "1.4",
+            body: [
+              {
+                type: "TextBlock",
+                text: title,
+                weight: "Bolder",
+                size: "Medium",
+                wrap: true,
+                color: isRecovery ? "Good" : "Attention",
+              },
+              { type: "TextBlock", text: message, wrap: true },
+            ],
+          },
+        },
+      ],
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Teams webhook failed: ${res.status}`);
   }
   return true;
 }

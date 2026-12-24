@@ -9,6 +9,8 @@ export interface Env extends Cloudflare.Env {
   SLACK_WEBHOOK_URL?: string;
   // Discord
   DISCORD_WEBHOOK_URL?: string;
+  // Microsoft Teams (Workflows webhook)
+  TEAMS_WEBHOOK_URL?: string;
   // Telegram
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;

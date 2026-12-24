@@ -148,7 +148,7 @@ describe("runtime config validation", () => {
         ALERT_COOLDOWN_SECONDS: "900",
       } as never)
     ).toContain(
-      "At least one notification channel must be fully configured (Slack, Discord, Telegram, or Email)"
+      "At least one notification channel must be fully configured (Slack, Discord, Teams, Telegram, or Email)"
     );
   });
 
@@ -159,6 +159,26 @@ describe("runtime config validation", () => {
         SLACK_WEBHOOK_URL: "not-a-url",
       } as never)
     ).toContain("SLACK_WEBHOOK_URL must be a valid HTTPS URL");
+  });
+
+  test("rejects non-HTTPS Teams webhook URLs", () => {
+    expect(
+      getRuntimeConfigIssues({
+        ...baseEnv,
+        DISCORD_WEBHOOK_URL: undefined,
+        TEAMS_WEBHOOK_URL: "http://teams.example/workflow",
+      } as never),
+    ).toContain("TEAMS_WEBHOOK_URL must be a valid HTTPS URL");
+  });
+
+  test("accepts a Teams-only configuration", () => {
+    expect(
+      getRuntimeConfigIssues({
+        ...baseEnv,
+        DISCORD_WEBHOOK_URL: undefined,
+        TEAMS_WEBHOOK_URL: "https://teams.example/workflow",
+      } as never),
+    ).toEqual([]);
   });
 
   test("rejects non-HTTPS Discord webhook URLs", () => {

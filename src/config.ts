@@ -125,7 +125,7 @@ export function getRuntimeConfigIssues(env: Partial<Env>): string[] {
 
   if (!hasCompleteChannel) {
     issues.push(
-      "At least one notification channel must be fully configured (Slack, Discord, Telegram, or Email)"
+      "At least one notification channel must be fully configured (Slack, Discord, Teams, Telegram, or Email)"
     );
   }
 
@@ -151,6 +151,7 @@ function getNotificationConfigState(env: Partial<Env>): {
   const issues: string[] = [];
   const slackWebhookUrl = getOptionalEnvValue(env.SLACK_WEBHOOK_URL);
   const discordWebhookUrl = getOptionalEnvValue(env.DISCORD_WEBHOOK_URL);
+  const teamsWebhookUrl = getOptionalEnvValue(env.TEAMS_WEBHOOK_URL);
   const telegramBotToken = getOptionalEnvValue(env.TELEGRAM_BOT_TOKEN);
   const telegramChatId = getOptionalEnvValue(env.TELEGRAM_CHAT_ID);
   const emailFrom = getOptionalEnvValue(env.EMAIL_FROM);
@@ -166,6 +167,11 @@ function getNotificationConfigState(env: Partial<Env>): {
     : [];
   issues.push(...discordUrlIssues);
 
+  const teamsUrlIssues = teamsWebhookUrl
+    ? getHttpsUrlIssues("TEAMS_WEBHOOK_URL", teamsWebhookUrl)
+    : [];
+  issues.push(...teamsUrlIssues);
+
   if (Boolean(telegramBotToken) !== Boolean(telegramChatId)) {
     issues.push("Telegram notifications require both TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID");
   }
@@ -180,11 +186,12 @@ function getNotificationConfigState(env: Partial<Env>): {
 
   const hasSlack = Boolean(slackWebhookUrl && slackUrlIssues.length === 0);
   const hasDiscord = Boolean(discordWebhookUrl && discordUrlIssues.length === 0);
+  const hasTeams = Boolean(teamsWebhookUrl && teamsUrlIssues.length === 0);
   const hasTelegram = Boolean(telegramBotToken && telegramChatId);
   const hasEmail = Boolean(emailFrom && emailTo && env.EMAIL);
 
   return {
-    hasCompleteChannel: hasSlack || hasDiscord || hasTelegram || hasEmail,
+    hasCompleteChannel: hasSlack || hasDiscord || hasTeams || hasTelegram || hasEmail,
     issues,
   };
 }

@@ -40,6 +40,48 @@ describe("sendNotifications", () => {
     expect(body.embeds[0].color).toBe(0xff0000);
   });
 
+  test("sends an Adaptive Card to Teams when configured", async () => {
+    await sendNotifications({
+      title: "Test Alert",
+      message: "Something went wrong",
+      env: createEnv({ TEAMS_WEBHOOK_URL: "https://teams.example/workflow", DISCORD_WEBHOOK_URL: undefined }),
+    });
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    const [url, init] = mockFetch.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://teams.example/workflow");
+    const body = JSON.parse(init.body as string);
+    expect(body.type).toBe("message");
+    expect(body.attachments[0].contentType).toBe("application/vnd.microsoft.card.adaptive");
+    expect(body.attachments[0].content.type).toBe("AdaptiveCard");
+    expect(body.attachments[0].content.body[0].text).toBe("Test Alert");
+    expect(body.attachments[0].content.body[0].color).toBe("Attention");
+    expect(body.attachments[0].content.body[1].text).toBe("Something went wrong");
+  });
+
+  test("Teams recovery card uses the Good color", async () => {
+    await sendNotifications({
+      title: "Recovered",
+      message: "Back online",
+      env: createEnv({ TEAMS_WEBHOOK_URL: "https://teams.example/workflow", DISCORD_WEBHOOK_URL: undefined }),
+      isRecovery: true,
+    });
+    const [, init] = mockFetch.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(init.body as string);
+    expect(body.attachments[0].content.body[0].color).toBe("Good");
+  });
+
+  test("throws when the only configured channel (Teams) returns an error", async () => {
+    mockFetch.mockImplementation(async () => new Response("no", { status: 500 }));
+    await expect(
+      sendNotifications({
+        title: "t",
+        message: "m",
+        env: createEnv({ TEAMS_WEBHOOK_URL: "https://teams.example/workflow", DISCORD_WEBHOOK_URL: undefined }),
+      }),
+    ).rejects.toThrow("All 1 configured notification channel(s) failed");
+  });
+
   test("uses green color for recovery notifications", async () => {
     await sendNotifications({
       title: "Recovered",
